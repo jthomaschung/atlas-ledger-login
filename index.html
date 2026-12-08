@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Atlas ledger: sign in</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1d1d1f; --muted:#6e6e73; --bg:#f5f5f7; --card:#fff; --line:#d2d2d7; --accent:#0b5cad; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#f5f5f7; --muted:#a1a1a6; --bg:#111; --card:#1c1c1e; --line:#3a3a3c; --accent:#5aa2ff; --err:#ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--fg); display:flex; min-height:100vh; align-items:center; justify-content:center; padding:24px; }
+  main { width:100%; max-width:380px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:28px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p { margin:0 0 16px; color:var(--muted); }
+  label { display:block; font-size:13px; margin:14px 0 6px; }
+  input[type=email], input[type=password] { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--fg); font-size:15px; }
+  .row { display:flex; flex-direction:row-reverse; gap:10px; margin-top:20px; }
+  button { flex:1; padding:10px 12px; border-radius:8px; font-size:15px; cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--fg); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .err { color:var(--err); margin:12px 0 0; }
+  .note { font-size:12px; margin-top:18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Atlas ledger</h1>
+  <p id="who">Sign in to let Claude read Atlas's Sage and finance data (read-only).</p>
+  <form id="f" method="post" action="https://frmjdxziwwlfpgevszga.supabase.co/functions/v1/atlas-ledger/authorize">
+    <label for="email">Atlas portal email</label>
+    <input id="email" name="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div id="err" class="err" role="alert" hidden></div>
+    <div class="row">
+      <button type="submit" class="primary">Allow access</button>
+      <button type="submit" name="deny" value="1" formnovalidate>Cancel</button>
+    </div>
+  </form>
+  <p class="note">Use the same email and password as the Atlas portals. Only people James has approved can connect. Nothing in Sage or the database can be changed through this connection.</p>
+</main>
+<script>
+  // The sign-in request from Claude arrives as query parameters; carry them through as hidden fields.
+  const q = new URLSearchParams(location.search);
+  const f = document.getElementById("f");
+  for (const k of ["response_type", "client_id", "redirect_uri", "code_challenge", "code_challenge_method", "state", "scope", "resource"]) {
+    const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = q.get(k) || ""; f.appendChild(i);
+  }
+  if (q.get("email")) document.getElementById("email").value = q.get("email");
+  if (q.get("client_name")) document.getElementById("who").textContent = (q.get("client_name") + " wants read-only access to Atlas's Sage and finance data.");
+  if (q.get("error")) { const e = document.getElementById("err"); e.textContent = q.get("error"); e.hidden = false; }
+  if (!q.get("client_id")) { document.getElementById("err").textContent = "Start the sign-in from Claude (Settings > Connectors)."; document.getElementById("err").hidden = false; }
+  // Remove the query string from the address bar and history once read.
+  history.replaceState(null, "", location.pathname);
+</script>
+</body>
+</html>
